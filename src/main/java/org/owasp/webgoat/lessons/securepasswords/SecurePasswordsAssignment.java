@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.HtmlUtils;
 
 @RestController
 public class SecurePasswordsAssignment implements AssignmentEndpoint {
@@ -55,23 +56,27 @@ public class SecurePasswordsAssignment implements AssignmentEndpoint {
               + " left;\">&nbsp;</div></br>");
     }
     output.append(
-        "<b>Estimated cracking time: </b>"
-            + calculateTime(
-                (long) strength.getCrackTimeSeconds().getOnlineNoThrottling10perSecond())
-            + "</br>");
-      output.append(
-              "<i>Note:</i> This estimate assumes brute-force attack and does not account for "
-                      + "dictionary or rule-based attacks, which can significantly reduce real-world cracking time "
-                      + "for common phrases.</br>");
-    if (strength.getFeedback().getWarning().length() != 0)
-      output.append("<b>Warning: </b>" + strength.getFeedback().getWarning() + "</br>");
-    // possible feedback: https://github.com/dropbox/zxcvbn/blob/master/src/feedback.coffee
-    // maybe ask user to try also weak passwords to see and understand feedback?
+            "<b>Estimated cracking time: </b>"
+                    + calculateTime(
+                    (long) strength.getCrackTimeSeconds().getOnlineNoThrottling10perSecond())
+                    + "</br>");
+    output.append(
+            "<i>Note:</i> This estimate assumes brute-force attack and does not account for "
+                    + "dictionary or rule-based attacks, which can significantly reduce real-world cracking time "
+                    + "for common phrases.</br>");
+
+    if (strength.getFeedback().getWarning().length() != 0) {
+        String safeWarning = HtmlUtils.htmlEscape(strength.getFeedback().getWarning());
+        output.append("<b>Warning: </b>" + safeWarning + "</br>");
+    }
+
     if (strength.getFeedback().getSuggestions().size() != 0) {
-      output.append("<b>Suggestions:</b></br><ul>");
-      for (String sug : strength.getFeedback().getSuggestions())
-        output.append("<li>" + sug + "</li>");
-      output.append("</ul></br>");
+        output.append("<b>Suggestions:</b></br><ul>");
+        for (String sug : strength.getFeedback().getSuggestions()) {
+            String safeSug = HtmlUtils.htmlEscape(sug);
+            output.append("<li>" + safeSug + "</li>");
+        }
+        output.append("</ul></br>");
     }
     output.append("<b>Score: </b>" + strength.getScore() + "/4 </br>");
 

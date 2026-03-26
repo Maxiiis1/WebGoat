@@ -11,7 +11,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.io.ObjectInputStream;
+import java.io.ObjectStreamClass;
 import java.util.Base64;
+import java.util.Set;
 import org.dummy.insecure.framework.VulnerableTaskHolder;
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AssignmentHints;
@@ -29,6 +31,10 @@ import org.springframework.web.bind.annotation.RestController;
 })
 public class InsecureDeserializationTask implements AssignmentEndpoint {
 
+    private static final Set<String> ALLOWED_CLASSES = Set.of(
+            "org.dummy.insecure.framework.VulnerableTaskHolder"
+    );
+
   @PostMapping("/InsecureDeserialization/task")
   @ResponseBody
   public AttackResult completed(@RequestParam String token) throws IOException {
@@ -40,7 +46,17 @@ public class InsecureDeserializationTask implements AssignmentEndpoint {
     b64token = token.replace('-', '+').replace('_', '/');
 
     try (ObjectInputStream ois =
-        new ObjectInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(b64token)))) {
+         new ObjectInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(b64token))) {
+             @Override
+             protected Class<?> resolveClass(ObjectStreamClass desc)
+                     throws IOException, ClassNotFoundException {
+                 if (!ALLOWED_CLASSES.contains(desc.getName())) {
+                     throw new InvalidClassException(
+                             "Unauthorized deserialization attempt for class: " + desc.getName());
+                 }
+                 return super.resolveClass(desc);
+             }
+         }) {
       before = System.currentTimeMillis();
       Object o = ois.readObject();
       if (!(o instanceof VulnerableTaskHolder)) {

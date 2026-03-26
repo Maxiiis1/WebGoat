@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.HtmlUtils;
 
 @RestController
 public class SecurityQuestionAssignment implements AssignmentEndpoint {
@@ -78,7 +79,8 @@ public class SecurityQuestionAssignment implements AssignmentEndpoint {
     if (answer.isPresent()) {
       triedQuestions.incr(question);
       if (triedQuestions.isComplete()) {
-        return success(this).output("<b>" + answer + "</b>").build();
+          String safeAnswer = HtmlUtils.htmlEscape(answer.get());
+          return success(this).output("<b>" + safeAnswer + "</b>").build();
       }
     }
     return informationMessage(this)
